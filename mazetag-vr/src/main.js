@@ -1,6 +1,6 @@
 import { MazeView } from "./maze-view.js?rev=mouse-1";
 import { loadMaze } from "./maps.js";
-import { QuestPreview } from "./quest-preview.js?rev=blink-2";
+import { QuestPreview } from "./quest-preview.js?rev=lobby-1";
 import { GameAudio, snapshotCues } from "./game-audio.js";
 import { MouseLook } from "./mouse-look.js";
 import { PhotonRoom } from "./photon-room.js";
@@ -14,7 +14,13 @@ view.mouseLook = new MouseLook(view, $("#mouse-toggle"), toast);
 let room = null, latest = null, lastDirection = null;
 const params = new URLSearchParams(location.search);
 ui.code.value = params.get("room") || "LABYRINTH"; ui.name.value = localStorage.getItem("mazetag-name") || "Runner";
-const quest = new QuestPreview(view, $("#enter-vr"), { sendTurn, toast, sound });
+const quest = new QuestPreview(view, $("#enter-vr"), {
+  sendTurn, toast, sound,
+  backToLobby: () => {
+    room?.disconnect();
+    location.assign(location.pathname);
+  }
+});
 
 ui.form.addEventListener("submit", async event => { event.preventDefault(); await enter(false); });
 $("#practice").addEventListener("click", () => enter(true));
