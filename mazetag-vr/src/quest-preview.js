@@ -1,17 +1,18 @@
 import * as THREE from "three";
-import { stickTurn, HeadingTransition, headClampOffset } from "./vr-controls.js";
-import { TURN_DURATION_MS, XR_LEAN_RADIUS, XR_WORLD_UNITS_PER_METRE } from "./preview-settings.js";
+import { stickTurn, BlinkTurn, headClampOffset } from "./vr-controls.js?rev=blink-1";
+import { XR_LEAN_RADIUS, XR_WORLD_UNITS_PER_METRE } from "./preview-settings.js";
 import { C } from "./constants.js";
 
 export class QuestPreview {
-  constructor(view, button, { sendTurn, toast }) {
+  constructor(view, button, { sendTurn, toast, sound }) {
     this.view = view;
     this.button = button;
     this.sendTurn = sendTurn;
     this.toast = toast;
+    this.sound = sound;
     this.xr = view.renderer.xr;
     this.turn = null;
-    this.heading = new HeadingTransition(TURN_DURATION_MS);
+    this.heading = new BlinkTurn();
     this.leanCorrection = new THREE.Vector3();
     this.xr.enabled = true;
     this.xr.setReferenceSpaceType("local-floor");
@@ -34,6 +35,7 @@ export class QuestPreview {
     button.disabled = true;
     let session;
     try {
+      void this.sound.unlock();
       session = await navigator.xr.requestSession("immersive-vr", { requiredFeatures: ["local-floor"] });
       this.rig ||= this.makeRig();
       this.rig.add(view.camera);
@@ -53,6 +55,7 @@ export class QuestPreview {
     if (this.turn) this.sendTurn(this.turn, false);
     this.turn = null;
     this.heading.reset();
+    if (this.blink) this.blink.visible = false;
     const { view } = this;
     view.heading.reset();
     const runner = view.players.get(view.localActor);
@@ -82,6 +85,17 @@ export class QuestPreview {
     panel.position.set(0, 1.15, -1.7);
     panel.renderOrder = 10;
     rig.add(panel);
+    this.blink = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      uniforms: { fade: { value: 0 } },
+      vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
+      fragmentShader: "uniform float fade; void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, fade); }",
+      transparent: true, depthTest: false, depthWrite: false, toneMapped: false
+    }));
+    // Clip space covers both XR viewports without depending on the headset pose.
+    this.blink.frustumCulled = false;
+    this.blink.renderOrder = 1000;
+    this.blink.visible = false;
+    rig.add(this.blink);
     return rig;
   }
 
@@ -94,7 +108,11 @@ export class QuestPreview {
       // The server steers the runner at junctions; the headset supplies the
       // viewer's independent head rotation and position relative to this rig.
       rig.position.set(object.position.x, 0, object.position.z);
-      rig.rotation.y = this.heading.update(player.direction, now);
+      const turnView = this.heading.update(player.direction, now);
+      rig.rotation.y = turnView.yaw;
+      this.blink.material.uniforms.fade.value = turnView.opacity;
+      this.blink.visible = turnView.opacity > 0;
+      if (turnView.cue && view.latest.phase === "playing") this.sound.play(turnView.cue);
       const space = this.xr.getReferenceSpace();
       const head = space && frame?.getViewerPose(space)?.transform.position;
       if (head) {
@@ -104,7 +122,7 @@ export class QuestPreview {
         rig.position.add(this.leanCorrection);
       }
       object.visible = false;
-    }
+    } else this.blink.visible = false;
 
     const sources = this.xr.getSession().inputSources;
     const gamepad = (Array.from(sources).find(source => source.handedness === "left" && source.gamepad)

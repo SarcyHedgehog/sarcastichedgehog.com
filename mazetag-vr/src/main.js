@@ -1,34 +1,42 @@
 import { MazeView } from "./maze-view.js";
 import { loadMaze } from "./maps.js";
-import { QuestPreview } from "./quest-preview.js";
+import { QuestPreview } from "./quest-preview.js?rev=blink-1";
+import { GameAudio, snapshotCues } from "./game-audio.js";
 import { PhotonRoom } from "./photon-room.js";
 import { PracticeRoom } from "./practice-room.js";
 
 const $ = selector => document.querySelector(selector);
 const ui = { dialog: $("#join-dialog"), form: $("#join-form"), name: $("#runner-name"), code: $("#room-code"), error: $("#join-error"), connection: $("#connection"), room: $("#room-label"), hud: $("#hud"), status: $("#status"), clock: $("#clock"), scores: $("#scores"), controls: $("#controls"), spectator: $("#spectator"), invite: $("#invite"), toast: $("#toast") };
 const view = new MazeView($("#maze"));
+const sound = new GameAudio($("#sound-toggle"));
 let room = null, latest = null, lastDirection = null;
 const params = new URLSearchParams(location.search);
 ui.code.value = params.get("room") || "LABYRINTH"; ui.name.value = localStorage.getItem("mazetag-name") || "Runner";
-const quest = new QuestPreview(view, $("#enter-vr"), { sendTurn, toast });
+const quest = new QuestPreview(view, $("#enter-vr"), { sendTurn, toast, sound });
 
 ui.form.addEventListener("submit", async event => { event.preventDefault(); await enter(false); });
 $("#practice").addEventListener("click", () => enter(true));
 async function enter(practice) {
+  void sound.unlock();
+  latest = null;
   ui.error.textContent = ""; const buttons = ui.form.querySelectorAll("button"); buttons.forEach(button => button.disabled = true);
   try {
     const loaded = await loadMaze("map1"), mapId = loaded.map.id, maze = loaded.maze, name = ui.name.value.trim() || "Runner"; localStorage.setItem("mazetag-name", name);
     room = practice ? new PracticeRoom({ name, maze, mapId }) : new PhotonRoom(window.APP_CONFIG || {}, maze, mapId); wireRoom(room);
     await room.connect({ roomCode: ui.code.value, name }); view.setLocalActor(room.myActor()); quest.setJoined();
     if (!practice) history.replaceState(null, "", `${location.pathname}?room=${encodeURIComponent(room.roomCode)}&map=${encodeURIComponent(mapId)}`);
-    ui.room.textContent = practice ? "PRACTICE MAZE" : `ROOM ${room.roomCode}`; ui.room.hidden = false; ui.dialog.close(); ui.hud.hidden = false; ui.invite.hidden = practice;
+    ui.room.textContent = practice ? "PRACTICE MAZE" : `ROOM ${room.roomCode}`; ui.room.hidden = false; ui.dialog.close(); ui.hud.hidden = false; ui.invite.hidden = practice; sound.button.hidden = false;
   } catch (error) { ui.error.textContent = error.message; room?.disconnect(); room = null; }
   finally { buttons.forEach(button => button.disabled = false); }
 }
 function wireRoom(next) {
   next.addEventListener("status", ({ detail }) => { ui.connection.textContent = friendlyStatus(detail); ui.connection.classList.toggle("online", detail === "Connected" || detail === "Practice"); });
   next.addEventListener("error", ({ detail }) => { ui.error.textContent = detail; toast(detail); });
-  next.addEventListener("snapshot", ({ detail }) => { latest = detail; view.update(detail); render(detail); });
+  next.addEventListener("snapshot", ({ detail }) => {
+    if (room !== next) return;
+    for (const cue of snapshotCues(latest, detail, String(next.myActor()), view.renderer.xr.isPresenting)) sound.play(cue);
+    latest = detail; view.update(detail); render(detail);
+  });
 }
 function render(snapshot) {
   const me = snapshot.players[String(room.myActor())], spectating = !me?.connected; view.setSpectating(spectating); ui.controls.hidden = spectating; ui.spectator.hidden = !spectating;

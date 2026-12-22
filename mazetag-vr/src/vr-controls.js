@@ -36,6 +36,48 @@ export class HeadingTransition {
   }
 }
 
+// Keep the old heading until the view is dark. Even a dropped frame must
+// render one fully occluded frame before revealing the new heading.
+export class BlinkTurn {
+  constructor(outMs = 55, inMs = 85) {
+    this.outMs = outMs;
+    this.inMs = inMs;
+    this.reset();
+  }
+
+  reset() {
+    this.direction = undefined;
+    this.phase = "clear";
+    this.opacity = 0;
+  }
+
+  update(target, now) {
+    if (this.direction === undefined) this.direction = target;
+    if (target !== this.direction && this.phase !== "out") {
+      this.phase = "out";
+      this.started = now;
+      this.from = this.opacity;
+    }
+    let cue = null;
+    if (this.phase === "out") {
+      const progress = Math.min(1, (now - this.started) / this.outMs);
+      this.opacity = this.from + (1 - this.from) * progress;
+      if (progress === 1) {
+        if (target !== this.direction) {
+          cue = (target - this.direction + 4) % 4 === 2 ? "bounce" : "turn";
+          this.direction = target;
+        }
+        this.phase = "in";
+        this.started = now;
+      }
+    } else if (this.phase === "in") {
+      this.opacity = Math.max(0, 1 - (now - this.started) / this.inMs);
+      if (this.opacity === 0) this.phase = "clear";
+    }
+    return { yaw: runnerYaw(this.direction), opacity: this.opacity, cue };
+  }
+}
+
 export function headClampOffset(x, y, z, radius, minY, maxY) {
   const length = Math.hypot(x, z);
   const factor = length > radius ? (radius - length) / length : 0;
