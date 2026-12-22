@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { C, WALL } from "./constants.js";
 import { interpolatedPosition } from "./game-model.js";
 import { runnerYaw, HeadingTransition } from "./vr-controls.js";
-import { WALL_OPACITY, WALL_DEPTH, DESKTOP_EYE_HEIGHT, TURN_DURATION_MS } from "./preview-settings.js";
+import { WALL_OPACITY, WALL_DEPTH, DESKTOP_EYE_HEIGHT, TURN_DURATION_MS } from "./preview-settings.js?rev=blink-2";
 
 export class MazeView {
   constructor(canvas) {
@@ -83,7 +83,11 @@ export class MazeView {
     this.stripLights = [];
     this.stripMaterial = new THREE.MeshStandardMaterial({ color: 0x302b26, emissive: this.stripColor, emissiveIntensity: 1.2 });
     const strip = new THREE.BoxGeometry(2.9, .09, .22);
-    for (const [x, y, yaw, intensity] of [[1, 0, 0, 20], [8, 2, 0, 12], [2, 6, 1, 18], [11, 7, 1, 13], [6, 10, 0, 19], [12, 14, 0, 16]]) {
+    for (const [x, y, yaw, intensity] of [
+      [1, 0, 0, 20], [8, 2, 0, 12], [13, 3, 1, 11],
+      [7, 5, 0, 10], [2, 6, 1, 18], [11, 7, 1, 13],
+      [6, 10, 0, 19], [4, 13, 0, 12], [12, 14, 0, 16]
+    ]) {
       if (maze[y * C.gridSize + x] === 15) continue;
       const p = gridToWorld(x, y);
       const diffuser = new THREE.Mesh(strip, this.stripMaterial);

@@ -1,6 +1,6 @@
-import { MazeView } from "./maze-view.js";
+import { MazeView } from "./maze-view.js?rev=blink-2";
 import { loadMaze } from "./maps.js";
-import { QuestPreview } from "./quest-preview.js?rev=blink-1";
+import { QuestPreview } from "./quest-preview.js?rev=blink-2";
 import { GameAudio, snapshotCues } from "./game-audio.js";
 import { PhotonRoom } from "./photon-room.js";
 import { PracticeRoom } from "./practice-room.js";

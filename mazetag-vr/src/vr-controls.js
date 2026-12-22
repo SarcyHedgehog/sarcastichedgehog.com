@@ -36,12 +36,16 @@ export class HeadingTransition {
   }
 }
 
-// Keep the old heading until the view is dark. Even a dropped frame must
-// render one fully occluded frame before revealing the new heading.
+const shortestArc = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+const smoothStep = t => t * t * (3 - 2 * t);
+
+// Briefly show which way the turn is going on either side of the blink.
+// The large jump always happens on a fully occluded frame.
 export class BlinkTurn {
-  constructor(outMs = 55, inMs = 85) {
+  constructor(outMs = 85, inMs = 115, visibleDegrees = 12) {
     this.outMs = outMs;
     this.inMs = inMs;
+    this.visibleArc = visibleDegrees * Math.PI / 180;
     this.reset();
   }
 
@@ -52,29 +56,43 @@ export class BlinkTurn {
   }
 
   update(target, now) {
-    if (this.direction === undefined) this.direction = target;
+    if (this.direction === undefined) {
+      this.direction = target;
+      this.yaw = runnerYaw(target);
+    }
     if (target !== this.direction && this.phase !== "out") {
       this.phase = "out";
       this.started = now;
       this.from = this.opacity;
+      this.startYaw = this.yaw;
+      const arc = shortestArc(this.startYaw, runnerYaw(target));
+      this.lead = Math.sign(arc) * Math.min(this.visibleArc, Math.abs(arc) / 2);
     }
     let cue = null;
     if (this.phase === "out") {
       const progress = Math.min(1, (now - this.started) / this.outMs);
       this.opacity = this.from + (1 - this.from) * progress;
+      this.yaw = this.startYaw + this.lead * smoothStep(progress);
       if (progress === 1) {
         if (target !== this.direction) {
           cue = (target - this.direction + 4) % 4 === 2 ? "bounce" : "turn";
           this.direction = target;
         }
+        const arc = shortestArc(this.startYaw, runnerYaw(target));
+        this.endYaw = this.startYaw + arc;
+        const tail = shortestArc(this.yaw, this.endYaw);
+        this.revealYaw = this.endYaw - Math.sign(tail) * Math.min(this.visibleArc, Math.abs(tail));
+        this.yaw = this.revealYaw;
         this.phase = "in";
         this.started = now;
       }
     } else if (this.phase === "in") {
-      this.opacity = Math.max(0, 1 - (now - this.started) / this.inMs);
+      const progress = Math.min(1, (now - this.started) / this.inMs);
+      this.opacity = 1 - progress;
+      this.yaw = this.revealYaw + (this.endYaw - this.revealYaw) * smoothStep(progress);
       if (this.opacity === 0) this.phase = "clear";
     }
-    return { yaw: runnerYaw(this.direction), opacity: this.opacity, cue };
+    return { yaw: this.yaw, opacity: this.opacity, cue };
   }
 }
 

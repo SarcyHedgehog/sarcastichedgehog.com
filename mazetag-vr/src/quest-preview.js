@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { stickTurn, BlinkTurn, headClampOffset } from "./vr-controls.js?rev=blink-1";
-import { XR_LEAN_RADIUS, XR_WORLD_UNITS_PER_METRE } from "./preview-settings.js";
+import { stickTurn, BlinkTurn, headClampOffset } from "./vr-controls.js?rev=blink-2";
+import { XR_LEAN_RADIUS, XR_WORLD_UNITS_PER_METRE } from "./preview-settings.js?rev=blink-2";
 import { C } from "./constants.js";
 
 export class QuestPreview {
