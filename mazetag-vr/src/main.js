@@ -1,7 +1,8 @@
-import { MazeView } from "./maze-view.js?rev=blink-2";
+import { MazeView } from "./maze-view.js?rev=mouse-1";
 import { loadMaze } from "./maps.js";
 import { QuestPreview } from "./quest-preview.js?rev=blink-2";
 import { GameAudio, snapshotCues } from "./game-audio.js";
+import { MouseLook } from "./mouse-look.js";
 import { PhotonRoom } from "./photon-room.js";
 import { PracticeRoom } from "./practice-room.js";
 
@@ -9,6 +10,7 @@ const $ = selector => document.querySelector(selector);
 const ui = { dialog: $("#join-dialog"), form: $("#join-form"), name: $("#runner-name"), code: $("#room-code"), error: $("#join-error"), connection: $("#connection"), room: $("#room-label"), hud: $("#hud"), status: $("#status"), clock: $("#clock"), scores: $("#scores"), controls: $("#controls"), spectator: $("#spectator"), invite: $("#invite"), toast: $("#toast") };
 const view = new MazeView($("#maze"));
 const sound = new GameAudio($("#sound-toggle"));
+view.mouseLook = new MouseLook(view, $("#mouse-toggle"), toast);
 let room = null, latest = null, lastDirection = null;
 const params = new URLSearchParams(location.search);
 ui.code.value = params.get("room") || "LABYRINTH"; ui.name.value = localStorage.getItem("mazetag-name") || "Runner";
@@ -25,7 +27,7 @@ async function enter(practice) {
     room = practice ? new PracticeRoom({ name, maze, mapId }) : new PhotonRoom(window.APP_CONFIG || {}, maze, mapId); wireRoom(room);
     await room.connect({ roomCode: ui.code.value, name }); view.setLocalActor(room.myActor()); quest.setJoined();
     if (!practice) history.replaceState(null, "", `${location.pathname}?room=${encodeURIComponent(room.roomCode)}&map=${encodeURIComponent(mapId)}`);
-    ui.room.textContent = practice ? "PRACTICE MAZE" : `ROOM ${room.roomCode}`; ui.room.hidden = false; ui.dialog.close(); ui.hud.hidden = false; ui.invite.hidden = practice; sound.button.hidden = false;
+    ui.room.textContent = practice ? "PRACTICE MAZE" : `ROOM ${room.roomCode}`; ui.room.hidden = false; ui.dialog.close(); ui.hud.hidden = false; ui.invite.hidden = practice; sound.button.hidden = false; view.mouseLook.setJoined();
   } catch (error) { ui.error.textContent = error.message; room?.disconnect(); room = null; }
   finally { buttons.forEach(button => button.disabled = false); }
 }

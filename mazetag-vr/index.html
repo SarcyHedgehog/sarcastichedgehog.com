@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <meta name="theme-color" content="#07101c">
   <title>MazeTag — Quest Preview</title>
-  <link rel="stylesheet" href="styles.css?rev=blink-1">
+  <link rel="stylesheet" href="styles.css?rev=mouse-1">
   <style>[hidden]{display:none!important}.back-lobby{pointer-events:auto;text-decoration:none;color:#afc2d3;border:1px solid #8cecff2b;border-radius:999px;background:#08111ddd;padding:8px 12px;font-size:11px;font-weight:800;letter-spacing:.08em}.back-lobby:hover{color:#32dbf4;border-color:#32dbf466}dialog{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);max-height:calc(100vh - 20px);overflow:auto;margin:0}.credits-link{text-align:center;margin:4px 0}.credits-link a{color:#8298ad;font-size:11px;text-decoration:none}.credits-link a:hover{color:#32dbf4}@media(max-width:650px){.back-lobby{font-size:0;padding:8px 10px}.back-lobby::after{content:"← Lobby";font-size:10px}}@media(max-height:620px){dialog form{padding:20px}dialog h1{font-size:44px;margin:10px 0}dialog .lede{margin:0 0 12px;font-size:14px}dialog .hint{margin:8px 0}}</style>
   <script src="config.js?v=photon-2"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.js"}}</script>
@@ -30,7 +30,10 @@
   </nav>
   <button class="invite" id="invite" hidden>Invite</button>
   <button class="quest-entry" id="enter-vr" type="button" hidden>Enter VR</button>
-  <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="true" hidden>Sound on</button>
+  <div class="preview-options" aria-label="Preview settings">
+    <button id="sound-toggle" type="button" aria-pressed="true" hidden>Sound on</button>
+    <button id="mouse-toggle" type="button" aria-pressed="false" title="Look with the mouse; press Escape to release" hidden>Mouse Movement Off</button>
+  </div>
   <div class="toast" id="toast"></div>
 
   <dialog id="join-dialog" open>
@@ -50,6 +53,6 @@
       <p class="error" id="join-error"></p>
     </form>
   </dialog>
-  <script type="module" src="src/main.js?rev=blink-2"></script>
+  <script type="module" src="src/main.js?rev=mouse-1"></script>
 </body>
 </html>

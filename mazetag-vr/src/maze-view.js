@@ -145,17 +145,18 @@ export class MazeView {
 
   updateCamera(now) {
     const player = this.latest.players[this.localActor];
+    const look = this.mouseLook?.active ? this.mouseLook.offset : null;
     if (!player || this.spectating) {
       this.heading.reset();
       const start = gridToWorld(0, 0);
       this.camera.position.set(start.x, DESKTOP_EYE_HEIGHT, start.z);
-      this.camera.rotation.set(0, runnerYaw(1), 0);
+      this.camera.rotation.set(look?.pitch ?? 0, runnerYaw(1) + (look?.yaw ?? 0), 0, "YXZ");
       return;
     }
     const object = this.players.get(this.localActor); if (!object) return;
     object.visible = false;
     this.camera.position.set(object.position.x, DESKTOP_EYE_HEIGHT, object.position.z);
-    this.camera.rotation.set(0, this.heading.update(player.direction, now), 0);
+    this.camera.rotation.set(look?.pitch ?? 0, this.heading.update(player.direction, now) + (look?.yaw ?? 0), 0, "YXZ");
   }
   resize() { if (this.renderer.xr.isPresenting) return; const width = this.canvas.clientWidth || innerWidth, height = this.canvas.clientHeight || innerHeight; this.camera.aspect = width / height; this.camera.updateProjectionMatrix(); this.renderer.setSize(width, height, false); }
 }
