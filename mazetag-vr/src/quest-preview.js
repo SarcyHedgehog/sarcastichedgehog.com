@@ -84,7 +84,7 @@ export class QuestPreview {
     this.texture = new THREE.CanvasTexture(canvas);
     this.texture.colorSpace = THREE.SRGBColorSpace;
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.25, .3125), new THREE.MeshBasicMaterial({
-      map: this.texture, depthTest: false, depthWrite: false, toneMapped: false
+      map: this.texture, transparent: true, depthTest: false, depthWrite: false, toneMapped: false
     }));
     panel.position.set(0, 1.15, -1.7);
     panel.renderOrder = 10;
@@ -111,10 +111,10 @@ export class QuestPreview {
     this.lobbyContext = canvas.getContext("2d");
     this.lobbyTexture = new THREE.CanvasTexture(canvas);
     this.lobbyTexture.colorSpace = THREE.SRGBColorSpace;
-    this.lobbyButton = new THREE.Mesh(new THREE.PlaneGeometry(.9, .2625), new THREE.MeshBasicMaterial({
+    this.lobbyButton = new THREE.Mesh(new THREE.PlaneGeometry(.46, .1342), new THREE.MeshBasicMaterial({
       map: this.lobbyTexture, depthTest: false, depthWrite: false, toneMapped: false
     }));
-    this.lobbyButton.position.set(0, .82, -1.7);
+    this.lobbyButton.position.set(.82, .94, -1.8);
     this.lobbyButton.renderOrder = 11;
     rig.add(this.lobbyButton);
     this.drawLobbyButton(false);
@@ -231,14 +231,18 @@ export class QuestPreview {
     if (this.lastStatus === text) return;
     this.lastStatus = text;
     const ctx = this.ctx;
-    ctx.fillStyle = "#081521";
-    ctx.fillRect(0, 0, 512, 128);
+    ctx.clearRect(0, 0, 512, 128);
+    ctx.strokeStyle = "#081521";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 4;
     ctx.fillStyle = status === "YOU ARE IT" ? "#ff7d9a" : "#68eaff";
     ctx.textAlign = "center";
     ctx.font = "bold 34px system-ui";
+    ctx.strokeText(status, 256, 53);
     ctx.fillText(status, 256, 53);
     ctx.fillStyle = "#e3f5ff";
     ctx.font = "24px system-ui";
+    ctx.strokeText(detail, 256, 98);
     ctx.fillText(detail, 256, 98);
     this.texture.needsUpdate = true;
   }

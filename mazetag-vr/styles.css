@@ -3,3 +3,5 @@
 .preview-options { position: fixed; display: flex; gap: 8px; z-index: 7; left: 18px; bottom: 22px; pointer-events: none; }
 .preview-options button { border: 1px solid #8cecff55; border-radius: 999px; background: #081521; color: #e3f5ff; padding: 9px 12px; font-size: 12px; font-weight: 800; cursor: pointer; pointer-events: auto; }
 @media(max-width:900px){ .preview-options { bottom: 115px; left: 12px; } }
+#maze.mouse-drag { touch-action: none; cursor: grab; }
+#maze.mouse-drag:active { cursor: grabbing; }
