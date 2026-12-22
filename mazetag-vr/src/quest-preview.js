@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { stickTurn, runnerYaw } from "./vr-controls.js";
-import { XR_WORLD_UNITS_PER_METRE } from "./preview-settings.js";
+import { stickTurn, HeadingTransition, headClampOffset } from "./vr-controls.js";
+import { TURN_DURATION_MS, XR_LEAN_RADIUS, XR_WORLD_UNITS_PER_METRE } from "./preview-settings.js";
+import { C } from "./constants.js";
 
 export class QuestPreview {
   constructor(view, button, { sendTurn, toast }) {
@@ -10,6 +11,8 @@ export class QuestPreview {
     this.toast = toast;
     this.xr = view.renderer.xr;
     this.turn = null;
+    this.heading = new HeadingTransition(TURN_DURATION_MS);
+    this.leanCorrection = new THREE.Vector3();
     this.xr.enabled = true;
     this.xr.setReferenceSpaceType("local-floor");
     view.quest = this;
@@ -49,7 +52,9 @@ export class QuestPreview {
   reset() {
     if (this.turn) this.sendTurn(this.turn, false);
     this.turn = null;
+    this.heading.reset();
     const { view } = this;
+    view.heading.reset();
     const runner = view.players.get(view.localActor);
     if (runner) runner.visible = Boolean(view.latest?.players[view.localActor]?.connected);
     if (this.rig) {
@@ -80,7 +85,7 @@ export class QuestPreview {
     return rig;
   }
 
-  update() {
+  update(now, frame) {
     const { view, rig } = this;
     const player = view.latest.players[view.localActor];
     const object = view.players.get(view.localActor);
@@ -89,7 +94,15 @@ export class QuestPreview {
       // The server steers the runner at junctions; the headset supplies the
       // viewer's independent head rotation and position relative to this rig.
       rig.position.set(object.position.x, 0, object.position.z);
-      rig.rotation.y = runnerYaw(player.direction);
+      rig.rotation.y = this.heading.update(player.direction, now);
+      const space = this.xr.getReferenceSpace();
+      const head = space && frame?.getViewerPose(space)?.transform.position;
+      if (head) {
+        const s = XR_WORLD_UNITS_PER_METRE;
+        const offset = headClampOffset(head.x * s, head.y * s, head.z * s, XR_LEAN_RADIUS, .25, C.wallHeight - .24);
+        this.leanCorrection.set(offset.x, offset.y, offset.z).applyQuaternion(rig.quaternion);
+        rig.position.add(this.leanCorrection);
+      }
       object.visible = false;
     }
 
