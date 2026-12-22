@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { C, WALL } from "./constants.js";
 import { interpolatedPosition } from "./game-model.js";
+import { runnerYaw } from "./vr-controls.js";
+import { WALL_OPACITY, DESKTOP_EYE_HEIGHT } from "./preview-settings.js";
 
 export class MazeView {
   constructor(canvas) {
@@ -36,11 +38,11 @@ export class MazeView {
     if (this.mazeGroup) this.scene.remove(this.mazeGroup);
     this.mazeGroup = new THREE.Group(); this.scene.add(this.mazeGroup);
     const texture = await new THREE.TextureLoader().loadAsync("assets/maze-wall-panels.png"); texture.colorSpace = THREE.SRGBColorSpace; texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.repeat.set(1.4, .75); texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-    const wallMaterial = new THREE.MeshStandardMaterial({ map: texture, color: 0xbfd0db, roughness: .52, metalness: .28 });
+    const wallMaterial = new THREE.MeshStandardMaterial({ map: texture, color: 0xbfd0db, roughness: .52, metalness: .28, opacity: WALL_OPACITY, transparent: WALL_OPACITY < 1, depthWrite: WALL_OPACITY === 1 });
     const wallHorizontal = new THREE.BoxGeometry(C.cellWidth + C.wallThickness, C.wallHeight, C.wallThickness);
     const wallVertical = new THREE.BoxGeometry(C.wallThickness, C.wallHeight, C.cellWidth + C.wallThickness);
     const offset = C.gridSize * C.cellWidth / 2;
-    const addWall = (geometry, x, z) => { const mesh = new THREE.Mesh(geometry, wallMaterial); mesh.position.set(x, C.wallHeight / 2, z); mesh.castShadow = mesh.receiveShadow = true; this.mazeGroup.add(mesh); };
+    const addWall = (geometry, x, z) => { const mesh = new THREE.Mesh(geometry, wallMaterial); mesh.position.set(x, C.wallHeight / 2, z); mesh.castShadow = WALL_OPACITY === 1; mesh.receiveShadow = true; this.mazeGroup.add(mesh); };
     for (let y = 0; y < C.gridSize; y += 1) for (let x = 0; x < C.gridSize; x += 1) {
       const cell = maze[y * C.gridSize + x] ?? 15, cx = x * C.cellWidth - offset + C.cellWidth / 2, cz = y * C.cellWidth - offset + C.cellWidth / 2;
       if (cell & WALL.north) addWall(wallHorizontal, cx, cz - C.cellWidth / 2);
@@ -50,6 +52,10 @@ export class MazeView {
     }
     const floorTexture = makeFloorTexture(); floorTexture.wrapS = floorTexture.wrapT = THREE.RepeatWrapping; floorTexture.repeat.set(C.gridSize, C.gridSize);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(C.gridSize * C.cellWidth, C.gridSize * C.cellWidth), new THREE.MeshStandardMaterial({ map: floorTexture, color: 0x182330, roughness: .72, metalness: .25 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; floor.position.y = -.04; this.mazeGroup.add(floor);
+    const ceiling = new THREE.Mesh(floor.geometry, new THREE.MeshStandardMaterial({ color: 0x293947, roughness: .95, side: THREE.DoubleSide }));
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.y = C.wallHeight;
+    this.mazeGroup.add(ceiling);
   }
 
   setLocalActor(actor) { this.localActor = String(actor); }
@@ -89,10 +95,16 @@ export class MazeView {
 
   updateCamera() {
     const player = this.latest.players[this.localActor];
-    if (!player || this.spectating) { this.camera.position.lerp(new THREE.Vector3(0, 72, 48), .035); this.camera.lookAt(0, 0, 0); return; }
+    if (!player || this.spectating) {
+      const start = gridToWorld(0, 0);
+      this.camera.position.set(start.x, DESKTOP_EYE_HEIGHT, start.z);
+      this.camera.rotation.set(0, runnerYaw(1), 0);
+      return;
+    }
     const object = this.players.get(this.localActor); if (!object) return;
-    const forward = new THREE.Vector3([0,1,0,-1][player.direction], 0, [-1,0,1,0][player.direction]);
-    const target = object.position.clone().addScaledVector(forward, -8).add(new THREE.Vector3(0, 6.2, 0)); this.camera.position.lerp(target, .1); const look = object.position.clone().addScaledVector(forward, 5).add(new THREE.Vector3(0, 1, 0)); this.camera.lookAt(look);
+    object.visible = false;
+    this.camera.position.set(object.position.x, DESKTOP_EYE_HEIGHT, object.position.z);
+    this.camera.rotation.set(0, runnerYaw(player.direction), 0);
   }
   resize() { if (this.renderer.xr.isPresenting) return; const width = this.canvas.clientWidth || innerWidth, height = this.canvas.clientHeight || innerHeight; this.camera.aspect = width / height; this.camera.updateProjectionMatrix(); this.renderer.setSize(width, height, false); }
 }

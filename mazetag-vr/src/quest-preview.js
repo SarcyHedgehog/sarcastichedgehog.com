@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { stickTurn, runnerYaw } from "./vr-controls.js";
+import { XR_WORLD_UNITS_PER_METRE } from "./preview-settings.js";
 
 export class QuestPreview {
   constructor(view, button, { sendTurn, toast }) {
@@ -62,7 +63,7 @@ export class QuestPreview {
 
   makeRig() {
     const rig = new THREE.Group();
-    rig.scale.setScalar(1.6);
+    rig.scale.setScalar(XR_WORLD_UNITS_PER_METRE);
     this.view.scene.add(rig);
     const canvas = document.createElement("canvas");
     canvas.width = 512;
