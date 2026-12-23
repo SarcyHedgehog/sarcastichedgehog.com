@@ -43,16 +43,16 @@
       <p class="lede">Run the maze. Collect energy. Leave a trail. Don’t be <em>It</em>.</p>
       <label>Display name<input id="runner-name" maxlength="18" autocomplete="nickname" value="Runner"></label>
       <div class="split">
-        <label>Maze<input value="Classic Maze" readonly></label>
+        <label>Maze<select id="map-select"><option value="map1">Classic Maze</option></select></label>
         <label>Room code<input id="room-code" maxlength="12" value="LABYRINTH" spellcheck="false"></label>
       </div>
       <button class="primary" type="submit">ENTER THE MAZE</button>
       <button class="secondary" type="button" id="practice">PRACTICE WITH A GHOST</button>
-      <p class="hint">PC: use the left and right arrows or A/D. Quest: join the same room, choose Enter VR, then push a thumbstick left or right to queue a turn. Runners move automatically.</p>
+      <p class="hint">The first player chooses the maze. PC: use the left and right arrows or A/D. Quest: join the same room, choose Enter VR, then push a thumbstick left or right to queue a turn.</p>
       <p class="credits-link"><a href="credits.html">Credits &amp; technology</a></p>
       <p class="error" id="join-error"></p>
     </form>
   </dialog>
-  <script type="module" src="src/main.js?rev=hud-2"></script>
+  <script type="module" src="src/main.js?rev=maps-1"></script>
 </body>
 </html>

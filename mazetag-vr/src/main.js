@@ -1,5 +1,5 @@
 import { MazeView } from "./maze-view.js?rev=mouse-1";
-import { loadMaze } from "./maps.js";
+import { loadMaze, loadMapManifest } from "./maps.js";
 import { QuestPreview } from "./quest-preview.js?rev=hud-2";
 import { GameAudio, snapshotCues } from "./game-audio.js";
 import { MouseLook } from "./mouse-look.js?rev=hud-2";
@@ -13,6 +13,13 @@ const sound = new GameAudio($("#sound-toggle"));
 view.mouseLook = new MouseLook(view, $("#mouse-toggle"), toast);
 let room = null, latest = null, lastDirection = null;
 const params = new URLSearchParams(location.search);
+const mapSelect = $("#map-select");
+let practiceMode = false, displayedMap = null;
+const mapsReady = loadMapManifest().then(maps => {
+  mapSelect.replaceChildren(...maps.map(map => new Option(map.title, map.id)));
+  const requested = params.get("map");
+  if (maps.some(map => map.id === requested)) mapSelect.value = requested;
+}).catch(() => { /* Keep the Classic Maze fallback; enter() reports fetch errors. */ });
 ui.code.value = params.get("room") || "LABYRINTH"; ui.name.value = localStorage.getItem("mazetag-name") || "Runner";
 const quest = new QuestPreview(view, $("#enter-vr"), {
   sendTurn, toast, sound,
@@ -27,13 +34,16 @@ $("#practice").addEventListener("click", () => enter(true));
 async function enter(practice) {
   void sound.unlock();
   latest = null;
+  displayedMap = null;
+  practiceMode = practice;
   ui.error.textContent = ""; const buttons = ui.form.querySelectorAll("button"); buttons.forEach(button => button.disabled = true);
   try {
-    const loaded = await loadMaze("map1"), mapId = loaded.map.id, maze = loaded.maze, name = ui.name.value.trim() || "Runner"; localStorage.setItem("mazetag-name", name);
+    await mapsReady;
+    const loaded = await loadMaze(mapSelect.value), mapId = loaded.map.id, maze = loaded.maze, name = ui.name.value.trim() || "Runner"; localStorage.setItem("mazetag-name", name);
     room = practice ? new PracticeRoom({ name, maze, mapId }) : new PhotonRoom(window.APP_CONFIG || {}, maze, mapId); wireRoom(room);
     await room.connect({ roomCode: ui.code.value, name }); view.setLocalActor(room.myActor()); quest.setJoined();
-    if (!practice) history.replaceState(null, "", `${location.pathname}?room=${encodeURIComponent(room.roomCode)}&map=${encodeURIComponent(mapId)}`);
-    ui.room.textContent = practice ? "PRACTICE MAZE" : `ROOM ${room.roomCode}`; ui.room.hidden = false; ui.dialog.close(); ui.hud.hidden = false; ui.invite.hidden = practice; sound.button.hidden = false; view.mouseLook.setJoined();
+    showRoomMap(latest?.mapId || mapId);
+    ui.room.hidden = false; ui.dialog.close(); ui.hud.hidden = false; ui.invite.hidden = practice; sound.button.hidden = false; view.mouseLook.setJoined();
   } catch (error) { ui.error.textContent = error.message; room?.disconnect(); room = null; }
   finally { buttons.forEach(button => button.disabled = false); }
 }
@@ -44,7 +54,18 @@ function wireRoom(next) {
     if (room !== next) return;
     for (const cue of snapshotCues(latest, detail, String(next.myActor()), view.renderer.xr.isPresenting)) sound.play(cue);
     latest = detail; view.update(detail); render(detail);
+    if (!ui.dialog.open) showRoomMap(detail.mapId);
   });
+}
+function showRoomMap(mapId) {
+  if (displayedMap === mapId) return;
+  displayedMap = mapId;
+  const title = Array.from(mapSelect.options).find(option => option.value === mapId)?.text || mapId;
+  ui.room.textContent = `${practiceMode ? "PRACTICE" : `ROOM ${room.roomCode}`} · ${title}`;
+  if (!practiceMode) {
+    const search = new URLSearchParams({ room: room.roomCode, map: mapId });
+    history.replaceState(null, "", `${location.pathname}?${search}`);
+  }
 }
 function render(snapshot) {
   const me = snapshot.players[String(room.myActor())], spectating = !me?.connected; view.setSpectating(spectating); ui.controls.hidden = spectating; ui.spectator.hidden = !spectating;
