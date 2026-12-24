@@ -3,7 +3,7 @@ export const C = Object.freeze({
   cellWidth: 5,
   wallHeight: 4,
   wallThickness: 0.5,
-  msPerCell: 400,
+  msPerCell: 720, // Same running pace on desktop and in VR.
   itSpeedMultiplier: 1.2,
   trailLength: 14,
   immunityMs: 10_000,

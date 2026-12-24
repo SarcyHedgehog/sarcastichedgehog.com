@@ -19,7 +19,7 @@ export class PhotonRoom extends EventTarget {
     this.client.setLogLevel(this.config.DEBUG ? Photon.LogLevel.DEBUG : Photon.LogLevel.WARN);
     this.client.onStateChange = state => {
       const label = Client.StateToName?.(state) || String(state); this.status(label);
-      if (state === Client.State.JoinedLobby) this.client.joinRoom(this.roomCode, { createIfNotExists: true }, { isVisible: false, maxPlayers: MAX_PLAYERS + 8, playerTTL: 30_000, roomTTL: 300_000 });
+      if (state === Client.State.JoinedLobby) this.client.joinRoom(`vr1:${this.roomCode}`, { createIfNotExists: true }, { isVisible: false, maxPlayers: MAX_PLAYERS + 8, playerTTL: 30_000, roomTTL: 300_000 });
       if (state === Client.State.Disconnected) { this.stopAuthority(); this.status("Disconnected"); }
     };
     this.client.onJoinRoom = created => this.onJoinRoom(created);
