@@ -24,7 +24,8 @@ let snapshot = null;
 let threeScene = null;
 const pending = new Map();
 const liveEntities = new Map();
-const previewMode = new URLSearchParams(location.search).has("preview");
+const query = new URLSearchParams(location.search);
+const previewMode = query.has("preview");
 
 dom.loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -137,7 +138,7 @@ async function connect(passwordHash) {
 }
 
 function renderDeviceCards() {
-  const controllableDevices = study.devices.filter((device) => !["presence", "door-sensor", "leak", "temperature", "daily-energy", "ambient-light"].includes(device.type));
+  const controllableDevices = study.devices.filter((device) => !["presence", "door-sensor", "leak", "temperature", "daily-energy", "ambient-light", "fan-heater"].includes(device.type));
   dom.devices.innerHTML = controllableDevices.map((device) => {
     const entity = liveEntities.get(device.entityId);
     const active = isActive(entity);
@@ -462,6 +463,9 @@ if (previewMode) {
   liveEntities.get("sensor.back_garden_motion_illuminance").state = "650";
   liveEntities.get("light.rgb_strip_lights").attributes = { rgb_color: [255, 42, 166], brightness: 190 };
   liveEntities.get("binary_sensor.study_door_contact").state = "open";
+  for (const item of study.devices.filter(device => device.type === "fan-heater")) {
+    liveEntities.get(item.entityId).state = query.get("heater") || "high_heat";
+  }
   dom.loginPanel.hidden = true; dom.panel.hidden = false;
   setConnection("warning", "Visual preview · live Home Assistant data is not connected");
 }

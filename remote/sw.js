@@ -1,7 +1,8 @@
-const CACHE = "home-remote-v11";
+const CACHE = "home-remote-v12";
 const SHELL = [
   "./public-app.html", "./study.html", "./study-model.html", "./styles.css", "./study.css",
   "./config.js", "./remote-app.js", "./study-app.js", "./study-config.js", "./study-scene.js", "./study-model-scene.js",
+  "./study-fan-heater.js",
   "./manifest.webmanifest", "./pwa.js", "./vendor/photon.min.js", "./vendor/three.module.min.js",
   "./vendor/GLTFLoader.js", "./models/study/study.glb", "./models/ritchie-sofa/scene.gltf", "./models/ritchie-sofa/scene.bin",
   "./models/ritchie-sofa/textures/FABRIC_baseColor.jpeg", "./models/ritchie-sofa/textures/FLOOR_baseColor.png",

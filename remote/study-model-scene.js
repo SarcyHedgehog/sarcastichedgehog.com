@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "./vendor/GLTFLoader.js";
+import { createFanHeater } from "./study-fan-heater.js";
 
 export function createStudyScene(canvas, config) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -206,6 +207,11 @@ export function createStudyScene(canvas, config) {
   new GLTFLoader().load("models/study/study.glb",gltf=>{
     gltf.scene.traverse(object=>{nodes.set(object.name,object);if(object.name.includes("Furniture_Sofa_REPLACEABLE")||object.userData?.source==="placeholder"){sofaPlaceholder=object;object.visible=false;}if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
     scene.add(gltf.scene);addLiveEffects();addWallStatus();replaceRug();replaceDeskTop();buildRadiator();addOutsideSockets();
+    for (const item of config.devices.filter(d => d.type === "fan-heater")) {
+      const heater = createFanHeater(THREE, item);
+      scene.add(heater.group); animated.push(heater.animate);
+      bind(item.entityId, (_on, entity) => heater.update(entity));
+    }
     replaceSofaPlaceholder().catch(error=>{if(sofaPlaceholder)sofaPlaceholder.visible=true;console.error("Could not load the detailed Study sofa",error);});
     replaceChairPlaceholder().catch(error=>console.error("Could not load the Study chair",error));
     replaceScreens().then(()=>apply(latestEntities)).catch(error=>console.error("Could not load the Study screens",error));

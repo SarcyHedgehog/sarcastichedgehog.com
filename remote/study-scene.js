@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "./vendor/GLTFLoader.js";
+import { createFanHeater } from "./study-fan-heater.js";
 
 export function createStudyScene(canvas, config) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -85,6 +86,11 @@ export function createStudyScene(canvas, config) {
   function buildSensors(d){if(d.type==="door-sensor")box(scene,[.055,.2,.045],d.position,0xe9eeee,{shadow:false});else if(d.type==="leak")cylinder(scene,.12,.12,.035,28,d.position,0x8fa4aa);}
 
   buildRoom();
+  for (const item of config.devices.filter(d => d.type === "fan-heater")) {
+    const heater = createFanHeater(THREE, item);
+    scene.add(heater.group); animated.push(heater.animate);
+    bind(item.entityId, (_on, entity) => heater.update(entity));
+  }
   for(const item of config.furniture){if(item.type==="rug")box(scene,item.size,item.position,item.color,{roughness:1});else if(item.type==="executive-desk")buildDesk(item);else if(item.type==="window-table")buildTable(item);else if(item.type==="office-chair")buildChair(item);else if(item.type==="screen")buildScreen(item);else if(item.type==="dual-monitors")buildMonitors(item);else if(item.type==="rounded-sofa")buildSofa(item).catch(console.error);}
   for(const d of config.devices){if(d.type==="gu10-track")buildTrack(d);else if(d.type==="floor-lamp")buildLamp(d);else if(d.type==="led-strip")buildLed(d);else if(d.type==="wall-light")buildOutside(d);else if(d.type==="heater")buildHeater(d);else if(["presence","temperature","daily-energy"].includes(d.type))buildWallStatus(d);else if(["door-sensor","leak"].includes(d.type))buildSensors(d);}
 
