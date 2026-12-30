@@ -31,6 +31,8 @@ window.PHOTON_HA_STUDY_CONFIG = {
     { entityId: "light.office_standard_lamp", name: "Standard lamp", type: "floor-lamp", position: [0.42, 0, 3.18], effect: "warm-light" },
     { entityId: "light.rgb_strip_lights", name: "LED strip", type: "led-strip", position: [4.0, 2.48, 0.04], size: [7.8, 0.03, 0.03], effect: "colour-wash" },
     { entityId: "light.office_light_switch_l3", name: "Outside wall light", type: "wall-light", position: [4.6, 1.72, -0.18], effect: "warm-light" },
+    { entityId: "switch.back_garden_garden_sockets_socket_1", name: "Garden socket 1", type: "outside-socket", position: [-.12, .55, 2.68] },
+    { entityId: "switch.socket_socket_2", name: "Garden socket 2", type: "outside-socket", position: [-.12, .55, 3.08] },
     { entityId: "switch.heater", name: "Office heater", type: "heater", position: [3.8, 0, 1.8], effect: "heat" },
     { entityId: "sensor.study_fan_heater_mode", controlEntityId: "switch.fanheater", name: "Fan heater", type: "fan-heater", position: [6, 0, 1.26], rotation: .25 },
     { entityId: "switch.screen", name: "Screen", type: "screen", position: [4.0, 1.35, 0.08], effect: "screen-glow" },

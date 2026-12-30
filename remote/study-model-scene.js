@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "./vendor/GLTFLoader.js";
 import { createFanHeater } from "./study-fan-heater.js";
+import { buildStudyOutlets } from "./study-outlets.js";
 
 export function createStudyScene(canvas, config) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -181,11 +182,6 @@ export function createStudyScene(canvas, config) {
     hideNodes(Array.from({length:9},(_,i)=>`Entity_Heater_Fin_${i-4}`));
   }
 
-  function addOutsideSockets(){
-    const shell=material(0x20272c,{roughness:.55}),face=material(0x0d1114,{roughness:.4});
-    for(const z of [2.68,3.08]){const group=new THREE.Group();group.position.set(-.12,.55,z);group.rotation.y=Math.PI/2;scene.add(group);addMesh(new THREE.BoxGeometry(.27,.22,.08),shell,[0,0,0],group);addMesh(new THREE.BoxGeometry(.23,.17,.025),face,[0,0,-.052],group);for(const dx of [-.045,.045])addMesh(new THREE.CylinderGeometry(.014,.014,.012,10),material(0x050607),[dx,.01,-.071],group).rotation.x=Math.PI/2;}
-  }
-
   async function replaceScreens(){
     const tv=config.furniture.find(x=>x.type==="screen"),monitors=config.furniture.find(x=>x.type==="dual-monitors");
     const tvLight=new THREE.PointLight(0x45c8ff,0,3.2,2);tvLight.position.set(tv.position[0],tv.position[1],.45);scene.add(tvLight);
@@ -206,7 +202,7 @@ export function createStudyScene(canvas, config) {
 
   new GLTFLoader().load("models/study/study.glb",gltf=>{
     gltf.scene.traverse(object=>{nodes.set(object.name,object);if(object.name.includes("Furniture_Sofa_REPLACEABLE")||object.userData?.source==="placeholder"){sofaPlaceholder=object;object.visible=false;}if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
-    scene.add(gltf.scene);addLiveEffects();addWallStatus();replaceRug();replaceDeskTop();buildRadiator();addOutsideSockets();
+    scene.add(gltf.scene);addLiveEffects();addWallStatus();replaceRug();replaceDeskTop();buildRadiator();buildStudyOutlets(THREE,scene,config.devices,bind);
     for (const item of config.devices.filter(d => d.type === "fan-heater")) {
       const heater = createFanHeater(THREE, item);
       scene.add(heater.group); animated.push(heater.animate);

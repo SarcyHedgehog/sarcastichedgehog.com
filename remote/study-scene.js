@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "./vendor/GLTFLoader.js";
 import { createFanHeater } from "./study-fan-heater.js";
+import { buildStudyOutlets } from "./study-outlets.js";
 
 export function createStudyScene(canvas, config) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -86,6 +87,7 @@ export function createStudyScene(canvas, config) {
   function buildSensors(d){if(d.type==="door-sensor")box(scene,[.055,.2,.045],d.position,0xe9eeee,{shadow:false});else if(d.type==="leak")cylinder(scene,.12,.12,.035,28,d.position,0x8fa4aa);}
 
   buildRoom();
+  buildStudyOutlets(THREE,scene,config.devices,bind);
   for (const item of config.devices.filter(d => d.type === "fan-heater")) {
     const heater = createFanHeater(THREE, item);
     scene.add(heater.group); animated.push(heater.animate);
