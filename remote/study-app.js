@@ -1,3 +1,5 @@
+import { heaterMode } from "./study-fan-heater.js";
+
 const sceneModule = document.body.dataset.sceneModule || "./study-scene.js";
 const { createStudyScene } = await import(sceneModule);
 
@@ -138,21 +140,33 @@ async function connect(passwordHash) {
 }
 
 function renderDeviceCards() {
-  const controllableDevices = study.devices.filter((device) => !["presence", "door-sensor", "leak", "temperature", "daily-energy", "ambient-light", "fan-heater"].includes(device.type));
-  dom.devices.innerHTML = controllableDevices.map((device) => {
+  const cardDevices = study.devices.filter((device) => !["presence", "door-sensor", "leak", "temperature", "daily-energy", "ambient-light"].includes(device.type));
+  dom.devices.innerHTML = cardDevices.map((device) => {
     const entity = liveEntities.get(device.entityId);
-    const active = isActive(entity);
-    const available = Boolean(entity?.available);
-    const state = entity ? displayState(entity) : "Not shared";
+    const heater = device.type === "fan-heater";
+    const commandEntityId = device.controlEntityId || device.entityId;
+    const control = liveEntities.get(commandEntityId);
+    const hasSocketState = control?.available && ["on", "off"].includes(control.state);
+    const mode = heater ? heaterMode(entity) : "unknown";
+    const available = heater ? hasSocketState || mode !== "unknown" : Boolean(entity?.available);
+    const active = heater ? (hasSocketState ? control.state === "on" : mode !== "off" && mode !== "unknown") : isActive(entity);
+    const state = heater && available ? (active ? "On" : "Off") : entity ? displayState(entity) : "Not shared";
     const icon = deviceIcon(device.type);
-    const canToggle = available && entity.writable && entity.control?.type === "toggle";
-    return `<button type="button" class="study-device${active ? " active" : ""}${available ? "" : " unavailable"}" data-entity="${escapeHtml(device.entityId)}" ${canToggle ? "" : "disabled"}>
+    const canToggle = control?.available && control.writable && control.control?.type === "toggle" && (!heater || hasSocketState);
+    const command = heater ? (active ? "turn_off" : "turn_on") : "toggle";
+    const content = `
       <span class="study-device-icon" aria-hidden="true">${icon}</span>
-      <span><strong>${escapeHtml(device.name)}</strong></span>
-      <span class="device-state">${escapeHtml(state)}</span>
-    </button>`;
+      <strong class="study-device-name">${escapeHtml(device.name)}</strong>
+      <span class="device-state">${escapeHtml(state)}</span>`;
+    const classes = `study-device${active ? " active" : ""}${available ? "" : " unavailable"}`;
+    if (!canToggle) return `<div class="${classes}">${content}</div>`;
+    return `<button type="button" class="${classes}" data-entity="${escapeHtml(commandEntityId)}" data-command="${command}" aria-pressed="${active}">${content}</button>`;
   }).join("");
-  dom.devices.querySelectorAll("button:not([disabled])").forEach((button) => button.addEventListener("click", () => sendCommand(button.dataset.entity, "toggle")));
+  dom.devices.querySelectorAll("button[data-command]").forEach((button) => button.addEventListener("click", () => {
+    const { entity, command } = button.dataset;
+    if (command === "turn_on" && !window.confirm("Turn on the fan heater’s smart socket? The heater may start immediately.")) return;
+    sendCommand(entity, command);
+  }));
 }
 
 function sendCommand(entityId, action) {
@@ -172,7 +186,7 @@ function displayState(entity) {
 function deviceIcon(type) {
   if (type.includes("light") || type.includes("track") || type.includes("lamp")) return "✦";
   if (type === "temperature") return "°";
-  if (type === "heater") return "♨";
+  if (type === "heater" || type === "fan-heater") return "♨";
   if (type === "screen") return "▣";
   if (type === "presence") return "◎";
   if (type === "leak") return "◒";
