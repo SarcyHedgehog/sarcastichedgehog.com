@@ -459,7 +459,7 @@ if (previewMode) {
   });
   liveEntities.get("sensor.study_door_device_temperature").state = "21.4";
   liveEntities.set("sensor.heater_today_s_consumption", { entityId: "sensor.heater_today_s_consumption", state: "2.308", available: true, unit: "kWh" });
-  liveEntities.set("sensor.office_standard_today_s_consumption", { entityId: "sensor.office_standard_today_s_consumption", state: "0.143", available: true, unit: "kWh" });
+  liveEntities.set("sensor.office_office_monitors_today_s_consumption", { entityId: "sensor.office_office_monitors_today_s_consumption", state: "0.143", available: true, unit: "kWh" });
   liveEntities.get("sensor.back_garden_motion_illuminance").state = "650";
   liveEntities.get("light.rgb_strip_lights").attributes = { rgb_color: [255, 42, 166], brightness: 190 };
   liveEntities.get("binary_sensor.study_door_contact").state = "open";
